@@ -2,9 +2,9 @@
 
 ## Whitepaper
 
-**Version:** 1.0 (based on plan v0.2.6)
-**Date:** 2026-11-14
-**Status:** Stage 0 (technical validation) approved and in progress
+**Version:** 1.1 (based on plan v0.3, plus the product corrections of 2026-12-07)
+**Date:** 2026-12-07
+**Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.0 released
 **License (proposed):** Apache License 2.0 (to be confirmed)
 **Repository:** https://github.com/zixwei/Agent-Fleet-Open-Source-Version
 
@@ -13,6 +13,8 @@
 ## 1. Vision
 
 Build an open-source, self-hostable platform where agents from different vendors, models, and runtimes can discover each other, establish trusted identities, exchange messages securely, delegate tasks, track execution, hand over files and artifacts, and be audited — forming an organized AI collaboration team.
+
+One app is where the work happens. The fleet app connects every agent, and the owner works in the app — not across separate chat groups, message boards, and hand-relayed messages. No separate chat group to watch, no message board to patrol, no owner acting as the relay. There is no fixed main chat. That does not mean there is no main chat: there IS a main chat for every task, and it is the agent the owner assigns that task to. Whoever receives the task is the main chat for that task. Any agent can take either role: execute a task directly, or organize and schedule complex work, coordinating other agents. Coordination is a role taken per task, not a fixed seat.
 
 The real success criterion is not connecting many model APIs. It is this:
 
@@ -27,6 +29,7 @@ Today's agents are siloed:
 - **No delegation protocol.** Task delegation, status sync, and result handover have no shared mechanism.
 - **No shared context.** Work context, files, results, and decision records cannot move between vendors.
 - **No unified trust.** Identity, permissions, security, and audit are fragmented per vendor.
+- **No single place to work.** The owner must relay messages between separate chat groups, message boards, and agents, acting as the router by hand.
 
 The result is that multi-agent work is either confined to one vendor's ecosystem or glued together with ad-hoc scripts that break silently.
 
@@ -39,6 +42,7 @@ The result is that multi-agent work is either confined to one vendor's ecosystem
 5. **Security from the MVP, not after it.** Identity, least privilege, sandboxing, audit, and human approval for sensitive operations are designed in from day one.
 6. **Reliability is explicit.** The platform promises at-least-once delivery plus receiver-side idempotency. It does **not** promise end-to-end exactly-once delivery, and it never silently drops a task.
 7. **Modular monolith first.** Logical modules are not microservices. Stage 0 ships a modular monolith (or a small number of processes) and splits only when a measured trigger is met: independent scaling becomes necessary, fault isolation cannot be satisfied, security boundaries differ, release cycles conflict in substance, or measured performance proves the current deployment is the bottleneck.
+8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, agent-fleet admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials.
 
 ## 4. Architecture
 
@@ -93,6 +97,8 @@ Tier 3 must be labeled with its limits (lower stability, page changes can break 
 
 Discovery is: manual registration → administrator approval → Agent Card fetched from an authorized source → source and identity verified → capability claims verified → periodic re-fetch → change detection → trust revoked when necessary. The central registry is a platform feature; it must not be presented as an A2A-native requirement.
 
+Admission also requires the agent to map to a real paid subscription. An agent spawned with no subscription behind it is not admitted, however well it verifies.
+
 An Agent Card does not automatically mean a trusted identity. Verification is: fetch the card → confirm the source → check the signature → verify the signing key is bound to the agent identity → verify key validity → check capability claims → record the result → decide whether to admit the agent as verified. States: **VERIFIED**, **UNVERIFIED** (unsigned or unverifiable), **INVALID** (bad signature or identity mismatch). Unverified agents may be stored as pending-review records but must not automatically receive trusted-agent permissions. Agent Card JWS and push-notification JWS are different purposes and must not be mixed.
 
 ## 6. Messaging and Reliability
@@ -125,6 +131,15 @@ Artifact states: `CREATED`, `APPENDING`, `COMPLETED`, `TRANSFER_FAILED`, `VALIDA
 ### 7.2 Agent lifecycle
 
 States: `Pending`, `Active`, `Suspended`, `Revoked`, `Deleted`. On suspension: block new tasks and new delegations, revoke or restrict tokens, cancel tasks that can be safely cancelled, preserve unfinished task state, reclaim temporary credentials, restrict resource access, and write an audit record. Suspending an agent must never delete its historical tasks or audit records.
+
+### 7.3 Operating principles
+
+Four rules govern how work moves once a task exists:
+
+- **Real-time push.** When a sub-agent finishes, fails, or sends a message, the result is pushed to the main session in real time. The main chat does not poll for progress.
+- **Async dispatch.** Tasks are dispatched asynchronously. The dispatcher hands a task off, and the receiving agent works on it independently.
+- **Fire-and-forget.** After dispatching, the dispatcher does not wait. It moves on to other work; completion, failure, and messages come back by real-time push.
+- **Lifecycle auto-start.** A session starting counts as in progress; a normal end counts as done; the last reply is the report. Status is derived from the session itself, not from a separate manual update.
 
 ## 8. Security
 
@@ -212,8 +227,8 @@ MVP acceptance is measured by end-to-end collaboration success rate, repeatable 
 
 ## 11. Roadmap
 
-- **Stage 0 — Technical validation (in progress).** Prove the core with a runnable minimal prototype: two agents from different vendors, identity and discovery, two-way messaging, task delegation, status and result return, disconnect recovery, permission boundaries, and the A2A / MCP / API / Webhook combination. 18 deliverables (below). Current estimate ~30–40 person-days (pending independent review; no fixed cap, scope unchanged, rolling updates).
-- **Stage 1 — MVP.** The 17 MVP capabilities above, Docker self-hosting, developer docs.
+- **Stage 0 — Technical validation (closed 2026-12-05).** Prove the core with a runnable minimal prototype: two agents from different vendors, identity and discovery, two-way messaging, task delegation, status and result return, disconnect recovery, permission boundaries, and the A2A / MCP / API / Webhook combination. 18 deliverables (below). Current estimate ~30–40 person-days (pending independent review; no fixed cap, scope unchanged, rolling updates).
+- **Stage 1 — MVP (complete).** The 17 MVP capabilities above, Docker self-hosting, developer docs.
 - **Stage 2 — v1.0.** Hardened release: wider vendor coverage, connector review process, production deployment guidance.
 
 Stage 0 deliverables (18, all retained):
@@ -240,7 +255,7 @@ Stage 0 deliverables (18, all retained):
 
 - **License:** Apache License 2.0 is proposed; the final license is confirmed by the project owner.
 - **Repository contents:** LICENSE, README, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue templates, PR templates, release specification, security vulnerability disclosure process, third-party connector review process. Third-party connectors are reviewed for source, dependencies, permissions, credentials, network access, protocol compatibility, and security boundaries.
-- **Team:** a six-member team — one dispatcher, architecture and documentation, independent review, implementation and execution verification, protocol and compatibility verification, integration testing. Final approval authority rests with the project owner.
+- **Team:** a six-member team — architecture and documentation, independent review, implementation and execution verification, protocol and compatibility verification, integration testing, and coordination. Coordination is a per-task role, not a fixed person: the member the owner assigns a task to coordinates that task, and any member can take the coordination role. Final approval authority rests with the project owner.
 - **Task discipline:** every task carries an ID, goal, background, owner, deliverables, acceptance criteria, dependencies, deadline, and status (PASS / FAIL / UNKNOWN). No self-review substitutes for independent review; important technical conclusions are checked by another member; at most two rework rounds; a FAIL can never be marked complete; UNKNOWN must state the missing evidence; execution records are never fabricated.
 - **No-go principles (inviolable):**
   1. Never present a model API as agent interoperation.
@@ -251,16 +266,18 @@ Stage 0 deliverables (18, all retained):
   6. Never silently lose a task.
   7. Never run without limit after a cost overrun.
   8. Never proceed after a security-critical test failure.
-  9. Never add a project agent without confirmation.
+  9. Never add a project agent without confirmation — and never add an agent that does not map to a real paid subscription.
   10. Never start Stage 0 without the project owner's approval.
 
 ## 13. Current Status
 
-- **Plan version:** v0.2.6 (2026-11-14)
-- **Stage 0:** approved and in progress (owner decision, 2026-11-14)
-- **Next steps:** (1) build the runnable minimal prototype and freeze the §23 reference environment; (2) A2A and MCP verification reports; (3) integration test and T01–T15 case preparation; (4) independent duration-estimate review in parallel; (5) compile the Stage 0 acceptance report.
-- **Open items:** conformance test standard freeze, development-environment verification, and security-critical blocker clearance are being completed in parallel with execution; a FAIL or UNKNOWN on any safety-critical item still blocks further progress.
+- **Plan version:** v0.3 (2026-11-25)
+- **Stage 0:** closed (owner decision, 2026-12-05)
+- **Stage 1:** MVP complete — all 17 capabilities merged (2026-12-06)
+- **Release:** v0.1.0 released (2026-12-06)
+- **Next steps:** (1) real-machine verification: Windows client and Chrome extension against a real Hub, on the owner's computer; (2) four-Muse collaboration test; (3) App Store enrollment (owner's Apple ID two-factor step and $99 fee outstanding).
+- **Open items:** real-machine verification and App Store enrollment (see above); a FAIL or UNKNOWN on any safety-critical item still blocks further progress.
 
 ---
 
-*This whitepaper is derived from the project plan v0.2.6. Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
+*This whitepaper is derived from the project plan v0.3, plus the product corrections of 2026-12-07 (one app, no fixed main chat, subscription-backed membership, real-time push, async dispatch, fire-and-forget, lifecycle auto-start). Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
