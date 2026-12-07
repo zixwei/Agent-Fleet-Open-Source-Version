@@ -2,7 +2,7 @@
 
 ## Whitepaper
 
-**Version:** 1.1 (based on plan v0.3, plus the product corrections of 2026-12-07)
+**Version:** 1.2 (based on plan v0.3, plus the product corrections of 2026-12-07 and the cross-client data sync and user sign-in requirements)
 **Date:** 2026-12-07
 **Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.0 released
 **License (proposed):** Apache License 2.0 (to be confirmed)
@@ -43,6 +43,7 @@ The result is that multi-agent work is either confined to one vendor's ecosystem
 6. **Reliability is explicit.** The platform promises at-least-once delivery plus receiver-side idempotency. It does **not** promise end-to-end exactly-once delivery, and it never silently drops a task.
 7. **Modular monolith first.** Logical modules are not microservices. Stage 0 ships a modular monolith (or a small number of processes) and splits only when a measured trigger is met: independent scaling becomes necessary, fault isolation cannot be satisfied, security boundaries differ, release cycles conflict in substance, or measured performance proves the current deployment is the bottleneck.
 8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, agent-fleet admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials.
+9. **Cross-client data sync.** The mobile app, the Windows app, and the Chrome extension are views onto the same Hub state. The Hub holds the canonical state; every client reads and writes that same state in real time, so sessions, tasks, and history continue across devices. Close the computer, pick up the phone and continue; come home, open the computer and pick up where the phone left off. No client keeps its own separate copy of the work.
 
 ## 4. Architecture
 
@@ -165,6 +166,10 @@ Metering dimensions: tenant, project, agent, task, provider, model, token, API c
 
 Cost authority: the vendor's official billing API is the authoritative source for actual cost; the vendor's official usage API is the basis for usage verification; platform token and API-call counts are internal estimates only and must never be presented as the final bill. Unsettled bills must be marked estimate or pending settlement. When cost data is unavailable, the platform must not default to unlimited pass-through.
 
+### 8.6 User sign-in
+
+The app provides user sign-in with Google and email, plus a registration entry for new users. User sign-in is distinct from agent identity: agents are identified by verifiable credentials and signatures (principle 3, §5.3), while sign-in identifies the human owner using the app. Sign-in is handled by the Identity & Authorization module (§4.1).
+
 ## 9. Testing
 
 ### 9.1 Test cases
@@ -223,6 +228,8 @@ The first version does not try to connect every vendor. It proves real interoper
 16. Docker self-hosted deployment
 17. Developer documentation and integration examples
 
+Cross-client data sync is required of every client: the mobile app, the Windows app, and the Chrome extension all read and write the same Hub state, so a session started on one device continues on another in real time, with the same tasks and history.
+
 MVP acceptance is measured by end-to-end collaboration success rate, repeatable tests, and security boundaries — not by connector count.
 
 ## 11. Roadmap
@@ -275,9 +282,9 @@ Stage 0 deliverables (18, all retained):
 - **Stage 0:** closed (owner decision, 2026-12-05)
 - **Stage 1:** MVP complete — all 17 capabilities merged (2026-12-06)
 - **Release:** v0.1.0 released (2026-12-06)
-- **Next steps:** (1) real-machine verification: Windows client and Chrome extension against a real Hub, on the owner's computer; (2) four-Muse collaboration test; (3) App Store enrollment (owner's Apple ID two-factor step and $99 fee outstanding).
+- **Next steps:** (1) real-machine verification: Windows client and Chrome extension against a real Hub, on the owner's computer; (2) four-Muse collaboration test; (3) App Store enrollment (owner's Apple ID two-factor step and $99 fee outstanding); (4) cross-client data sync across the mobile app, Windows app, and Chrome extension.
 - **Open items:** real-machine verification and App Store enrollment (see above); a FAIL or UNKNOWN on any safety-critical item still blocks further progress.
 
 ---
 
-*This whitepaper is derived from the project plan v0.3, plus the product corrections of 2026-12-07 (one app, no fixed main chat, subscription-backed membership, real-time push, async dispatch, fire-and-forget, lifecycle auto-start). Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
+*This whitepaper is derived from the project plan v0.3, plus the product corrections of 2026-12-07 (one app, no fixed main chat, subscription-backed membership, real-time push, async dispatch, fire-and-forget, lifecycle auto-start, cross-client data sync, user sign-in with Google and email, and registration). Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
