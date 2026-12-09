@@ -2,8 +2,8 @@
 
 ## Whitepaper
 
-**Version:** 1.2 (based on plan v0.3, plus the product corrections of 2026-12-07 and the cross-client data sync and user sign-in requirements)
-**Date:** 2026-12-07
+**Version:** 1.3 (based on plan v0.3, plus the product corrections of 2026-12-07, the cross-client data sync and user sign-in requirements, and the §1 main-chat entry clarification of 2026-12-09)
+**Date:** 2026-12-09
 **Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.0 released
 **License (proposed):** Apache License 2.0 (to be confirmed)
 **Repository:** https://github.com/zixwei/Agent-Fleet-Open-Source-Version
@@ -15,6 +15,8 @@
 Build an open-source, self-hostable platform where agents from different vendors, models, and runtimes can discover each other, establish trusted identities, exchange messages securely, delegate tasks, track execution, hand over files and artifacts, and be audited — forming an organized AI collaboration team.
 
 One app is where the work happens. The fleet app connects every agent, and the owner works in the app — not across separate chat groups, message boards, and hand-relayed messages. No separate chat group to watch, no message board to patrol, no owner acting as the relay. There is no fixed main chat. That does not mean there is no main chat: there IS a main chat for every task, and it is the agent the owner assigns that task to. Whoever receives the task is the main chat for that task. Any agent can take either role: execute a task directly, or organize and schedule complex work, coordinating other agents. Coordination is a role taken per task, not a fixed seat.
+
+The app shows one entry conversation — a circle the owner chooses and can swap at any time. It is a default entry, not a fixed seat: it never decides which agent receives a task. The main chat for a task is still the agent the owner assigns that task to; the circle only chooses which conversation opens first.
 
 The real success criterion is not connecting many model APIs. It is this:
 
