@@ -1,4 +1,4 @@
-# Agent Fleet — Cross-Vendor Agent Collaboration Platform
+# Octopus — Cross-Vendor Agent Collaboration Platform
 
 ## Whitepaper
 
@@ -6,7 +6,7 @@
 **Date:** 2026-12-09
 **Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.0 released
 **License (proposed):** Apache License 2.0 (to be confirmed)
-**Repository:** https://github.com/zixwei/Agent-Fleet-Open-Source-Version
+**Repository:** https://github.com/zixwei/Octopus
 
 ---
 
@@ -44,7 +44,7 @@ The result is that multi-agent work is either confined to one vendor's ecosystem
 5. **Security from the MVP, not after it.** Identity, least privilege, sandboxing, audit, and human approval for sensitive operations are designed in from day one.
 6. **Reliability is explicit.** The platform promises at-least-once delivery plus receiver-side idempotency. It does **not** promise end-to-end exactly-once delivery, and it never silently drops a task.
 7. **Modular monolith first.** Logical modules are not microservices. Stage 0 ships a modular monolith (or a small number of processes) and splits only when a measured trigger is met: independent scaling becomes necessary, fault isolation cannot be satisfied, security boundaries differ, release cycles conflict in substance, or measured performance proves the current deployment is the bottleneck.
-8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, agent-fleet admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials.
+8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, Octopus admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials.
 9. **Cross-client data sync.** The mobile app, the Windows app, and the Chrome extension are views onto the same Hub state. The Hub holds the canonical state; every client reads and writes that same state in real time, so sessions, tasks, and history continue across devices. Close the computer, pick up the phone and continue; come home, open the computer and pick up where the phone left off. No client keeps its own separate copy of the work.
 
 ## 4. Architecture
