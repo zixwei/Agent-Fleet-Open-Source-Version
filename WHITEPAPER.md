@@ -2,9 +2,9 @@
 
 ## Whitepaper
 
-**Version:** 1.3 (based on plan v0.3, plus the product corrections of 2026-12-07, the cross-client data sync and user sign-in requirements, and the §1 main-chat entry clarification of 2026-12-09)
-**Date:** 2026-12-09
-**Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.0 released
+**Version:** 1.4 (based on plan v0.3, plus the product corrections of 2026-12-07, the cross-client data sync and user sign-in requirements, the §1 main-chat entry clarification of 2026-12-09, and the group-chat clarification of 2026-12-10)
+**Date:** 2026-12-11
+**Status:** Stage 0 closed; Stage 1 MVP complete; v0.1.2 released (Windows client with embedded Hub and in-app update); group chat v0.1 merged
 **License (proposed):** Apache License 2.0 (to be confirmed)
 **Repository:** https://github.com/zixwei/Octopus
 
@@ -14,9 +14,11 @@
 
 Build an open-source, self-hostable platform where agents from different vendors, models, and runtimes can discover each other, establish trusted identities, exchange messages securely, delegate tasks, track execution, hand over files and artifacts, and be audited — forming an organized AI collaboration team.
 
-One app is where the work happens. The fleet app connects every agent, and the owner works in the app — not across separate chat groups, message boards, and hand-relayed messages. No separate chat group to watch, no message board to patrol, no owner acting as the relay. There is no fixed main chat. That does not mean there is no main chat: there IS a main chat for every task, and it is the agent the owner assigns that task to. Whoever receives the task is the main chat for that task. Any agent can take either role: execute a task directly, or organize and schedule complex work, coordinating other agents. Coordination is a role taken per task, not a fixed seat.
+One app is where the work happens. The fleet app connects every agent, and the owner works in the app — not across separate external chat groups, message boards, and hand-relayed messages. No external chat group to watch, no message board to patrol, no owner acting as the relay. Group chats inside the app are part of this one place to work: the owner puts several of their own members into one conversation and talks to them there, with no relaying by hand. There is no fixed main chat. That does not mean there is no main chat: there IS a main chat for every task, and it is the agent the owner assigns that task to. Whoever receives the task is the main chat for that task. Any agent can take either role: execute a task directly, or organize and schedule complex work, coordinating other agents. Coordination is a role taken per task, not a fixed seat.
 
-The app shows one entry conversation — a circle the owner chooses and can swap at any time. It is a default entry, not a fixed seat: it never decides which agent receives a task. The main chat for a task is still the agent the owner assigns that task to; the circle only chooses which conversation opens first.
+A group chat is a conversation container, not a task, and it has no main chat of its own. The owner places several of their existing members in one thread; one group message fans out into one ordinary single-agent task per recipient member, reusing the same dispatch, budget, lifecycle, artifact, audit, and push machinery as any other task. Each reply and each handoff inside the group is therefore an independent task, and its main chat is still the member who received it. The rule above is unchanged: coordination remains a role taken per task, and a group chat never becomes a fixed seat. Members do not trigger each other — only the owner's group messages fan out — and members share group context (the recent group record carried with each dispatch), never long-term memory, which stays inside each member's own subscription.
+
+The app shows one entry conversation — a circle the owner chooses and can swap at any time. It is a default entry, not a fixed seat: it never decides which agent receives a task. The main chat for a task is still the agent the owner assigns that task to; the circle only chooses which conversation opens first. The circle is always a member; in v0.1 it cannot be set to a group chat.
 
 The real success criterion is not connecting many model APIs. It is this:
 
@@ -44,8 +46,8 @@ The result is that multi-agent work is either confined to one vendor's ecosystem
 5. **Security from the MVP, not after it.** Identity, least privilege, sandboxing, audit, and human approval for sensitive operations are designed in from day one.
 6. **Reliability is explicit.** The platform promises at-least-once delivery plus receiver-side idempotency. It does **not** promise end-to-end exactly-once delivery, and it never silently drops a task.
 7. **Modular monolith first.** Logical modules are not microservices. Stage 0 ships a modular monolith (or a small number of processes) and splits only when a measured trigger is met: independent scaling becomes necessary, fault isolation cannot be satisfied, security boundaries differ, release cycles conflict in substance, or measured performance proves the current deployment is the bottleneck.
-8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, Octopus admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials.
-9. **Cross-client data sync.** The mobile app, the Windows app, and the Chrome extension are views onto the same Hub state. The Hub holds the canonical state; every client reads and writes that same state in real time, so sessions, tasks, and history continue across devices. Close the computer, pick up the phone and continue; come home, open the computer and pick up where the phone left off. No client keeps its own separate copy of the work.
+8. **Membership is subscription-backed.** Every fleet member maps to one real paid subscription — for example a Muse subscription or a Gemini subscription. Member count equals subscription count. The platform never creates agents freely: unlike systems that can spawn unlimited sub-agents, Octopus admits no member without a subscription behind it. This is also why principle 3 holds in practice: each member uses its own subscription, and members never share raw credentials. A group chat is not a member and needs no subscription: creating one never creates an agent, and its participants can only be existing admitted members.
+9. **Cross-client data sync.** The mobile app, the Windows app, and the Chrome extension are views onto the same Hub state. The Hub holds the canonical state; every client reads and writes that same state in real time, so sessions, tasks, and history continue across devices. Close the computer, pick up the phone and continue; come home, open the computer and pick up where the phone left off. No client keeps its own separate copy of the work. Group chats, their membership, and their pinned state are Hub state too, and sync across clients the same way.
 
 ## 4. Architecture
 
@@ -139,7 +141,7 @@ States: `Pending`, `Active`, `Suspended`, `Revoked`, `Deleted`. On suspension: b
 
 Four rules govern how work moves once a task exists:
 
-- **Real-time push.** When a sub-agent finishes, fails, or sends a message, the result is pushed to the main session in real time. The main chat does not poll for progress.
+- **Real-time push.** When a sub-agent finishes, fails, or sends a message, the result is pushed to the main session in real time. The main chat does not poll for progress. In a group chat, each member's result is pushed to the group view in real time the same way.
 - **Async dispatch.** Tasks are dispatched asynchronously. The dispatcher hands a task off, and the receiving agent works on it independently.
 - **Fire-and-forget.** After dispatching, the dispatcher does not wait. It moves on to other work; completion, failure, and messages come back by real-time push.
 - **Lifecycle auto-start.** A session starting counts as in progress; a normal end counts as done; the last reply is the report. Status is derived from the session itself, not from a separate manual update.
@@ -283,10 +285,10 @@ Stage 0 deliverables (18, all retained):
 - **Plan version:** v0.3 (2026-11-25)
 - **Stage 0:** closed (owner decision, 2026-12-05)
 - **Stage 1:** MVP complete — all 17 capabilities merged (2026-12-06)
-- **Release:** v0.1.0 released (2026-12-06)
-- **Next steps:** (1) real-machine verification: Windows client and Chrome extension against a real Hub, on the owner's computer; (2) four-Muse collaboration test; (3) App Store enrollment (owner's Apple ID two-factor step and $99 fee outstanding); (4) cross-client data sync across the mobile app, Windows app, and Chrome extension.
+- **Release:** v0.1.2 released (2026-12-11) — Windows client with embedded Hub (zero-config first run) and in-app update; group chat v0.1 merged and shipped in the Windows client
+- **Next steps:** (1) real-machine verification on the owner's computer: in-app upgrade and the embedded-Hub Windows client, including group chat v0.1 (Windows first; Chrome extension deferred); (2) four-agent collaboration test on one Hub; (3) App Store enrollment (owner's Apple ID two-factor step and $99 fee outstanding); (4) cross-client data sync across the mobile app, Windows app, and Chrome extension.
 - **Open items:** real-machine verification and App Store enrollment (see above); a FAIL or UNKNOWN on any safety-critical item still blocks further progress.
 
 ---
 
-*This whitepaper is derived from the project plan v0.3, plus the product corrections of 2026-12-07 (one app, no fixed main chat, subscription-backed membership, real-time push, async dispatch, fire-and-forget, lifecycle auto-start, cross-client data sync, user sign-in with Google and email, and registration). Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
+*This whitepaper is derived from the project plan v0.3, plus the product corrections of 2026-12-07 (one app, no fixed main chat, subscription-backed membership, real-time push, async dispatch, fire-and-forget, lifecycle auto-start, cross-client data sync, user sign-in with Google and email, registration, and the group-chat clarification of 2026-12-10). Where the plan and this document differ, the plan governs. Estimates are planning figures pending independent review and must not be read as delivery commitments.*
