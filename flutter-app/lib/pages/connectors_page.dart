@@ -300,8 +300,8 @@ class _ConnectorsPageState extends ConsumerState<ConnectorsPage> {
       );
     }
     if (_connectors.isEmpty) {
-      return Center(
-        child: Text('暂无连接器', style: Theme.of(context).textTheme.bodyMedium),
+      return const Center(
+        child: EmptyState(icon: Icons.hub_outlined, title: '暂无连接器', hint: '添加连接器后, agent 就能用第三方应用'),
       );
     }
     return ListView.separated(
