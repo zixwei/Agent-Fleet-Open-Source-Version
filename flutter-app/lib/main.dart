@@ -1251,8 +1251,11 @@ class _TitleBarState extends State<_TitleBar> {
   Widget build(BuildContext context) {
     final (String label, Color color) = streamStatusView(widget.status);
     final String text = 'SSE $label';
-    return SizedBox(
-      height: 36,
+    return Container(
+      height: 48,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.darkBorder)),
+      ),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -1265,9 +1268,9 @@ class _TitleBarState extends State<_TitleBar> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(7),
                         child: Image.asset('assets/octopus-mark.png',
-                            width: 18, height: 18),
+                            width: 26, height: 26),
                       ),
                       const SizedBox(width: 8),
                       Text('Octopus',
@@ -1362,12 +1365,12 @@ class _AuroraBackgroundState extends State<_AuroraBackground>
     duration: const Duration(seconds: 40),
   );
 
+  // 单色系光晕 (翡翠绿同族), 不用紫蓝彩虹渐变。
   static const List<Color> _colors = <Color>[
-    Color(0x5522C55E),
-    Color(0x4410B981),
-    Color(0x443B82F6),
-    Color(0x338B5CF6),
-    Color(0x3314B8A6),
+    Color(0x4D5B4DFF),
+    Color(0x332EE66B),
+    Color(0x3D965CFF),
+    Color(0x1F14B8A6),
   ];
 
   @override
@@ -1419,7 +1422,7 @@ class _AuroraPainter extends CustomPainter {
     // 细磨砂颗粒: 固定种子, 不随帧变化。
     final Random rnd = Random(7);
     final Paint grain = Paint()..color = const Color(0x08FFFFFF);
-    for (int i = 0; i < 1200; i++) {
+    for (int i = 0; i < 500; i++) {
       canvas.drawRect(
         Rect.fromLTWH(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height, 1, 1),
         grain,
